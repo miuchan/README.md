@@ -38,63 +38,38 @@
 **Node.js (TypeScript/JavaScript)**
 
 ```bash
-pnpm add compute-god
-# or
-npm i compute-god
+npm install compute-god
 ```
 
-**Python**
-
-```bash
-pip install compute-god
-```
-
-> 两种实现保持概念等价；API 命名尽量对齐。
+> 当前仓库已实现 TypeScript/JavaScript 核心；Python 版本在 roadmap 中保持概念等价。
 
 ---
 
 ## Quick Start
 
-> 以「不动点定义」实现“自解释求值器”：
+> 以「不动点定义」实现一个自我收敛的计数器：
 
 ```ts
-// TypeScript
 import { God, rule, fixpoint } from "compute-god";
 
-// 1) 声明宇宙（状态 + 规则）
-const U = God.universe({
-  state: { term: "(Y f)" },
+const universe = God.universe({
+  state: { counter: 3 },
   rules: [
-    rule("beta-reduce", ({ term }) => ({ term: beta(term) }), {
-      until: ({ term }) => isValue(term) || steps() > 256,
-    }),
+    rule(
+      "decrement",
+      (state) => ({ counter: Math.max(0, state.counter - 1) }),
+      { guard: (state) => state.counter > 0 }
+    ),
   ],
 });
 
-// 2) 不动点求解（迭代重写直至收敛）
-const result = await fixpoint(U, {
-  metric: (prev, next) => editDistance(prev.term, next.term),
-  epsilon: 0,            // 序列稳定（无进一步化简）即收敛
-  maxEpoch: 64,
+const result = await fixpoint(universe, {
+  metric: (prev, next) => Math.abs(prev.counter - next.counter),
+  epsilon: 0,
+  maxEpoch: 10,
 });
 
-console.log(result.state.term);
-```
-
-```python
-# Python
-from compute_god import God, rule, fixpoint
-
-U = God.universe(
-    state={"term": "(Y f)"},
-    rules=[
-        rule("beta-reduce", lambda s: {"term": beta(s["term"])},
-             until=lambda s: is_value(s["term"]) or steps() > 256)
-    ]
-)
-
-result = fixpoint(U, metric=lambda a,b: edit_distance(a["term"], b["term"]), epsilon=0, max_epoch=64)
-print(result.state["term"])
+console.log(result.universe.state.counter); // 0
 ```
 
 ---
@@ -235,6 +210,13 @@ interface Universe { state: State; rules: Rule[]; observers?: Observer[] }
 
 declare function fixpoint(U: Universe, opts: { metric: (a:State,b:State)=>number; epsilon:number; maxEpoch:number }): Promise<Universe>
 ```
+
+### Core Modules (TypeScript)
+
+* `God.universe(config)`：规范化 `state/rules/observers`，并按优先级排序规则。
+* `rule(name, apply, config?)`：创建带 `guard/until/priority/role` 元数据的规则声明。
+* `fixpoint(universe, options)`：运行不动点引擎，返回最终宇宙、事件历史与状态。
+* `Observer`：订阅 `onStep/onEpoch/onFixpoint`，用于日志、监控、可视化。
 
 ---
 
