@@ -140,7 +140,11 @@ export const fixpoint = async <S>(
   }
 
   if (status === "maxed" && epochs >= (options.maxEpoch ?? defaultMax)) {
-    status = "maxed";
+    if (lastDistance <= options.epsilon) {
+      status = "converged";
+    } else {
+      status = "diverged";
+    }
   }
 
   const fixpointEvent: FixpointEvent<S> = {
