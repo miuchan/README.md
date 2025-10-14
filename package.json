@@ -1,0 +1,43 @@
+{
+  "name": "compute-god",
+  "version": "0.1.0",
+  "description": "Minimal meta-computation framework for self-reference, fixpoints, and concept automata.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "vitest",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "prepare": "npm run build"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://example.com/compute-god.git"
+  },
+  "bugs": {
+    "url": "https://example.com/compute-god/issues"
+  },
+  "homepage": "https://example.com/compute-god#readme",
+  "keywords": [
+    "fixpoint",
+    "self-reference",
+    "rewriting",
+    "concept-automata"
+  ],
+  "author": "Compute-God Contributors",
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "typescript": "^5.5.4",
+    "vitest": "^1.6.0"
+  }
+}
