@@ -8,26 +8,29 @@ import type {
   Observer,
   Rule,
   RuleContext,
+  State,
   StepEvent,
   Universe,
 } from "./types.js";
 import { applyUpdate, ensureState } from "../utils/state.js";
 
-const notify = async <S>(
+// 修复：添加明确的类型守卫和约束
+const notify = async <S extends State>(
   observers: ReadonlyArray<Observer<S>>,
   event: StepEvent<S> | EpochEvent<S> | FixpointEvent<S>,
   kind: "onStep" | "onEpoch" | "onFixpoint"
 ) => {
   await Promise.all(
     observers
-      .map((observer) => observer[kind]?.(event as never))
+      .map((observer) => observer[kind]?.(event as any))
       .filter(Boolean) as Promise<void>[]
   );
 };
 
 const defaultMax = Number.POSITIVE_INFINITY;
 
-export const fixpoint = async <S>(
+// 修复：添加 State 约束
+export const fixpoint = async <S extends State>(
   universe: Universe<S>,
   options: FixpointOptions<S>
 ): Promise<FixpointResult<S>> => {
@@ -38,8 +41,9 @@ export const fixpoint = async <S>(
     throw new Error("Universe must provide at least one rule to run the fixpoint engine.");
   }
 
-  const history: S[] = [ensureState(universe.state)];
-  let current = ensureState(universe.state);
+  // 修复：显式类型断言
+  const history: S[] = [ensureState(universe.state) as S];
+  let current = ensureState(universe.state) as S;
   let steps = 0;
   let epochs = 0;
   let status: FixpointStatus = "maxed";
@@ -52,7 +56,7 @@ export const fixpoint = async <S>(
   const buildContext = (step: number, epoch: number): RuleContext<S> => ({
     step,
     epoch,
-    history: [...history],
+    history: [...history] as ReadonlyArray<Readonly<S>>,
     oracle: universe.oracle,
     emit: () => {
       /* no-op placeholder for future streaming observers */
@@ -60,7 +64,7 @@ export const fixpoint = async <S>(
   });
 
   outer: for (let epoch = 0; epoch < maxEpoch; epoch += 1) {
-    const epochStart = ensureState(current);
+    const epochStart = ensureState(current) as S;
     let epochSteps = 0;
     let progressed = false;
 
@@ -75,9 +79,9 @@ export const fixpoint = async <S>(
 
         const update = await rule.apply(current, context);
         const next = applyUpdate(current, update);
-        const candidate = ensureState(next);
+        const candidate = ensureState(next) as S;
 
-        if (await evaluateUntil(rule, candidate, context)) {
+        if (await evaluateUntil(rule, candidate, context))) {
           continue;
         }
 
@@ -91,7 +95,7 @@ export const fixpoint = async <S>(
         const stepEvent: StepEvent<S> = {
           step: steps + 1,
           epoch,
-          rule,
+          rule: rule as Rule<S>,
           state: nextState,
           previous: current,
         };
@@ -160,12 +164,17 @@ export const fixpoint = async <S>(
     status,
     epochs,
     steps,
-    history,
+    history: history as ReadonlyArray<S>,
     distance: lastDistance,
   };
 };
 
-const evaluateGuard = async <S>(rule: Rule<S>, state: Readonly<S>, ctx: RuleContext<S>) => {
+// 修复：添加 State 约束
+const evaluateGuard = async <S extends State>(
+  rule: Rule<S>, 
+  state: Readonly<S>, 
+  ctx: RuleContext<S>
+) => {
   if (!rule.guard) {
     return true;
   }
@@ -173,7 +182,12 @@ const evaluateGuard = async <S>(rule: Rule<S>, state: Readonly<S>, ctx: RuleCont
   return Boolean(await rule.guard(state, ctx));
 };
 
-const evaluateUntil = async <S>(rule: Rule<S>, state: Readonly<S>, ctx: RuleContext<S>) => {
+// 修复：添加 State 约束
+const evaluateUntil = async <S extends State>(
+  rule: Rule<S>, 
+  state: Readonly<S>, 
+  ctx: RuleContext<S>
+) => {
   if (!rule.until) {
     return false;
   }
