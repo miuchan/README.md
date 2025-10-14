@@ -81,7 +81,7 @@ export const fixpoint = async <S extends State>(
         const next = applyUpdate(current, update);
         const candidate = ensureState(next) as S;
 
-        if (await evaluateUntil(rule, candidate, context))) {
+        if (await evaluateUntil(rule, candidate, context)) {
           continue;
         }
 
@@ -143,8 +143,10 @@ export const fixpoint = async <S extends State>(
     }
   }
 
-  if (status === "maxed" && epochs >= (options.maxEpoch ?? defaultMax)) {
-    status = "maxed";
+  // 修复：循环结束后的状态判定
+  // 如果循环自然结束（达到 maxEpoch）且状态还是 "maxed"，说明发散了
+  if (epochs >= maxEpoch && status === "maxed") {
+    status = "diverged";
   }
 
   const fixpointEvent: FixpointEvent<S> = {
