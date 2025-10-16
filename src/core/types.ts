@@ -81,6 +81,7 @@ export interface FixpointResult<S extends State = State> {
   readonly steps: number;
   readonly history: ReadonlyArray<S>;
   readonly distance: number;
+  readonly emissions: ReadonlyArray<RuleEmission<S>>;
 }
 
 export interface Observer<S extends State = State> {

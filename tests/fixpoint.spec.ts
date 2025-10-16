@@ -7,9 +7,18 @@ describe("fixpoint", () => {
 
     const decrement = rule(
       "decrement",
-      (state) => ({
-        counter: Math.max(0, (state.counter as number) - 1),
-      }),
+      (state, ctx) => {
+        const nextCounter = Math.max(0, (state.counter as number) - 1);
+        ctx.emit({
+          rule: "decrement",
+          state,
+          payload: { nextCounter },
+        });
+
+        return {
+          counter: nextCounter,
+        };
+      },
       {
         guard: (state) => (state.counter as number) > 0,
       }
@@ -39,6 +48,8 @@ describe("fixpoint", () => {
     expect(result.status).toBe("converged");
     expect(result.universe.state.counter).toBe(0);
     expect(result.steps).toBe(3);
+    expect(result.emissions).toHaveLength(3);
+    expect(result.emissions[0]?.payload).toMatchObject({ nextCounter: 2 });
     expect(events).toContain("fixpoint:converged");
     expect(events.filter((event) => event.startsWith("step"))).toHaveLength(3);
   });
